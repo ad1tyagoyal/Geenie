@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import polars as pl
 
-from data_pipeline.jobs.raw.fetch_nifty_constituents_fundamental_data import (
+from data_pipeline.jobs.raw.fundamental.fetch_nifty_constituents_fundamental_data import (
     FUNDAMENTAL_COLUMNS,
     main,
 )
@@ -80,13 +80,13 @@ def _fake_quote_summary(name: str, sector: str, pe: float, mcap: int) -> dict:
 
 class TestFetchNiftyConstituentsFundamentalData(unittest.TestCase):
     @patch(
-        "data_pipeline.jobs.raw.fetch_nifty_constituents_fundamental_data.get_json_with_retry"
+        "data_pipeline.jobs.raw.fundamental.fetch_nifty_constituents_fundamental_data.get_json_with_retry"
     )
     @patch(
-        "data_pipeline.jobs.raw.fetch_nifty_constituents_fundamental_data.build_thread_session_getter"
+        "data_pipeline.jobs.raw.fundamental.fetch_nifty_constituents_fundamental_data.build_thread_session_getter"
     )
     @patch(
-        "data_pipeline.jobs.raw.fetch_nifty_constituents_fundamental_data.create_yahoo_auth"
+        "data_pipeline.jobs.raw.fundamental.fetch_nifty_constituents_fundamental_data.create_yahoo_auth"
     )
     def test_main_writes_fundamental_csv(
         self, mock_auth, mock_session_getter, mock_get_json

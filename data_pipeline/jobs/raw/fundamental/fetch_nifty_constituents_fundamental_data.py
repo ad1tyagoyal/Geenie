@@ -10,7 +10,7 @@ import polars as pl
 from curl_cffi.requests import Session as CurlSession
 
 if __package__ in (None, ""):
-    _repo_root = Path(__file__).resolve().parents[3]
+    _repo_root = Path(__file__).resolve().parents[4]
     if str(_repo_root) not in sys.path:
         sys.path.insert(0, str(_repo_root))
 

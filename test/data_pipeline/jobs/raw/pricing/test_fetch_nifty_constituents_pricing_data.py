@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import polars as pl
 
-from data_pipeline.jobs.raw.fetch_nifty_constituents_pricing_data import (
+from data_pipeline.jobs.raw.pricing.fetch_nifty_constituents_pricing_data import (
     PRICING_COLUMNS,
     fetch_pricing_data,
     main,
@@ -42,9 +42,11 @@ def _fake_chart_payload(
 
 
 class TestFetchNiftyConstituentsPricingData(unittest.TestCase):
-    @patch("data_pipeline.jobs.raw.fetch_nifty_constituents_pricing_data.get_json_with_retry")
     @patch(
-        "data_pipeline.jobs.raw.fetch_nifty_constituents_pricing_data.build_thread_session_getter"
+        "data_pipeline.jobs.raw.pricing.fetch_nifty_constituents_pricing_data.get_json_with_retry"
+    )
+    @patch(
+        "data_pipeline.jobs.raw.pricing.fetch_nifty_constituents_pricing_data.build_thread_session_getter"
     )
     def test_fetch_pricing_data_parses_matching_ist_date(
         self, mock_session_getter, mock_get_json
@@ -64,9 +66,11 @@ class TestFetchNiftyConstituentsPricingData(unittest.TestCase):
         self.assertEqual(df["adjusted_close"].to_list(), [840.1235, 1373.9])
         self.assertEqual(df["volume"].to_list(), [48187313, 18781717])
 
-    @patch("data_pipeline.jobs.raw.fetch_nifty_constituents_pricing_data.get_json_with_retry")
     @patch(
-        "data_pipeline.jobs.raw.fetch_nifty_constituents_pricing_data.build_thread_session_getter"
+        "data_pipeline.jobs.raw.pricing.fetch_nifty_constituents_pricing_data.get_json_with_retry"
+    )
+    @patch(
+        "data_pipeline.jobs.raw.pricing.fetch_nifty_constituents_pricing_data.build_thread_session_getter"
     )
     def test_fetch_pricing_data_raises_when_market_closed(
         self, mock_session_getter, mock_get_json
@@ -79,9 +83,11 @@ class TestFetchNiftyConstituentsPricingData(unittest.TestCase):
         with self.assertRaises(ValueError):
             fetch_pricing_data(["HDFCBANK"], "2026-11-22", max_workers=1)
 
-    @patch("data_pipeline.jobs.raw.fetch_nifty_constituents_pricing_data.get_json_with_retry")
     @patch(
-        "data_pipeline.jobs.raw.fetch_nifty_constituents_pricing_data.build_thread_session_getter"
+        "data_pipeline.jobs.raw.pricing.fetch_nifty_constituents_pricing_data.get_json_with_retry"
+    )
+    @patch(
+        "data_pipeline.jobs.raw.pricing.fetch_nifty_constituents_pricing_data.build_thread_session_getter"
     )
     def test_main_writes_pricing_csv(self, mock_session_getter, mock_get_json) -> None:
         mock_session_getter.return_value = lambda: MagicMock()
