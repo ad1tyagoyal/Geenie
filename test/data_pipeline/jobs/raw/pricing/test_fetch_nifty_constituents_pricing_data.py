@@ -102,7 +102,7 @@ class TestFetchNiftyConstituentsPricingData(unittest.TestCase):
             adapter = CSVAdapter()
             adapter.write(
                 pl.DataFrame({"symbol": ["HDFCBANK", "RELIANCE"]}),
-                Path(tmp) / "nifty_50_constituents.csv",
+                Path(tmp) / "index_constituents" / "2026-11-25_nifty_50_constituents.csv",
             )
 
             pricing_path = main("2026-11-25", Index.NIFTY_50, base_dir=tmp, max_workers=1)

@@ -1,4 +1,5 @@
 import argparse
+import datetime as dt
 import sys
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,13 @@ if __package__ in (None, ""):
 
 from IO.adapters.csv_adapter import CSVAdapter
 from utils.constants import Index
-from utils.helpers import DEFAULT_DATA_DIR, index_slug, normalize_index_name
+from utils.helpers import (
+    DEFAULT_DATA_DIR,
+    IST,
+    index_slug,
+    normalize_index_name,
+    parse_date,
+)
 
 NSE_INDEX_CONSTITUENTS_URL = (
     "https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi"
@@ -69,32 +76,64 @@ def fetch_nifty_constituents(index_name: str | Index) -> pl.DataFrame:
     return pl.DataFrame(rows, infer_schema_length=None)
 
 
-def _default_output_path(index_name: str | Index) -> Path:
-    return DEFAULT_DATA_DIR / f"{index_slug(index_name)}_constituents.csv"
+def _default_output_path(
+    index_name: str | Index,
+    target_date: dt.date,
+    *,
+    base_dir: str | Path = DEFAULT_DATA_DIR,
+) -> Path:
+    return (
+        Path(base_dir)
+        / "index_constituents"
+        / f"{target_date.isoformat()}_{index_slug(index_name)}_constituents.csv"
+    )
 
 
 def main(
     index_name: str | Index = Index.NIFTY_50,
     output_path: str | Path | None = None,
+    *,
+    date: str | dt.date | dt.datetime | None = None,
+    base_dir: str | Path = DEFAULT_DATA_DIR,
 ) -> Path:
     """Fetch index constituents into a Polars DataFrame and write them to CSV."""
+    target_date = parse_date(date) if date is not None else dt.datetime.now(IST).date()
     df: pl.DataFrame = fetch_nifty_constituents(index_name)
-    target_path = Path(output_path) if output_path is not None else _default_output_path(index_name)
+    target_path = (
+        Path(output_path)
+        if output_path is not None
+        else _default_output_path(index_name, target_date, base_dir=base_dir)
+    )
     return CSVAdapter().write(df, target_path)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Fetch NSE index constituents to CSV.")
     parser.add_argument(
+        "--date",
+        default=dt.datetime.now(IST).date().isoformat(),
+        help="Target date in YYYY-MM-DD format (default: today IST).",
+    )
+    parser.add_argument(
         "--index",
         default=Index.NIFTY_50.value,
         help="NSE index name (default: 'NIFTY 50').",
     )
     parser.add_argument(
+        "--base-dir",
+        default=str(DEFAULT_DATA_DIR),
+        help="Base raw data directory (default: data/raw).",
+    )
+    parser.add_argument(
         "--output",
         default=None,
-        help="Optional destination CSV path (default: data/raw/<index>_constituents.csv).",
+        help="Optional destination CSV path (default: data/raw/index_constituents/yyyy-mm-dd_<index>_constituents.csv).",
     )
     args = parser.parse_args()
-    written_path = main(index_name=args.index, output_path=args.output)
+    written_path = main(
+        index_name=args.index,
+        output_path=args.output,
+        date=args.date,
+        base_dir=args.base_dir,
+    )
     print(f"Wrote constituents CSV to {written_path}")

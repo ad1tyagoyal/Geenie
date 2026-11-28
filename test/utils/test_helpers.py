@@ -52,20 +52,58 @@ class TestHelpers(unittest.TestCase):
             adapter = CSVAdapter()
             adapter.write(
                 pl.DataFrame({"symbol": [" HDFCBANK ", "RELIANCE", "HDFCBANK", None, ""]}),
-                Path(tmp) / "nifty_50_constituents.csv",
+                Path(tmp) / "index_constituents" / "2026-11-25_nifty_50_constituents.csv",
             )
-            symbols = load_constituent_symbols(Index.NIFTY_50, base_dir=tmp, csv_adapter=adapter)
+            symbols = load_constituent_symbols(
+                Index.NIFTY_50,
+                date="2026-11-25",
+                base_dir=tmp,
+                csv_adapter=adapter,
+            )
             self.assertEqual(symbols, ["HDFCBANK", "RELIANCE"])
+
+    def test_load_constituent_symbols_selects_latest_on_or_before_date(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = CSVAdapter()
+            adapter.write(
+                pl.DataFrame({"symbol": ["OLD_SYM"]}),
+                Path(tmp) / "index_constituents" / "2026-11-01_nifty_50_constituents.csv",
+            )
+            adapter.write(
+                pl.DataFrame({"symbol": ["MID_SYM"]}),
+                Path(tmp) / "index_constituents" / "2026-11-20_nifty_50_constituents.csv",
+            )
+            adapter.write(
+                pl.DataFrame({"symbol": ["NEW_SYM"]}),
+                Path(tmp) / "index_constituents" / "2026-11-28_nifty_50_constituents.csv",
+            )
+            self.assertEqual(
+                load_constituent_symbols(
+                    Index.NIFTY_50, date="2026-11-25", base_dir=tmp, csv_adapter=adapter
+                ),
+                ["MID_SYM"],
+            )
+            self.assertEqual(
+                load_constituent_symbols(
+                    Index.NIFTY_50, base_dir=tmp, csv_adapter=adapter
+                ),
+                ["NEW_SYM"],
+            )
 
     def test_load_constituent_symbols_missing_column_raises(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             adapter = CSVAdapter()
             adapter.write(
                 pl.DataFrame({"ticker": ["HDFCBANK"]}),
-                Path(tmp) / "nifty_50_constituents.csv",
+                Path(tmp) / "index_constituents" / "2026-11-25_nifty_50_constituents.csv",
             )
             with self.assertRaises(ValueError):
-                load_constituent_symbols("NIFTY 50", base_dir=tmp, csv_adapter=adapter)
+                load_constituent_symbols(
+                    "NIFTY 50",
+                    date="2026-11-25",
+                    base_dir=tmp,
+                    csv_adapter=adapter,
+                )
 
 
 if __name__ == "__main__":

@@ -124,15 +124,63 @@ def build_thread_session_getter(cookies: dict[str, str] | None = None):
     return _get_session
 
 
+def resolve_constituents_path(
+    index_name: str | Index,
+    *,
+    date: str | dt.date | dt.datetime | None = None,
+    base_dir: str | Path = DEFAULT_DATA_DIR,
+) -> Path:
+    """Resolve the constituents CSV path under ``<base_dir>/index_constituents``."""
+    slug = index_slug(index_name)
+    root = Path(base_dir)
+    dated_dir = root / "index_constituents"
+    target_date = parse_date(date) if date is not None else None
+
+    if target_date is not None:
+        exact_path = dated_dir / f"{target_date.isoformat()}_{slug}_constituents.csv"
+        if exact_path.is_file():
+            return exact_path
+
+    if dated_dir.is_dir():
+        suffix = f"_{slug}_constituents.csv"
+        candidates: list[tuple[dt.date, Path]] = []
+        for path in dated_dir.glob(f"*{suffix}"):
+            prefix = path.name[: -len(suffix)]
+            try:
+                file_date = dt.date.fromisoformat(prefix)
+            except ValueError:
+                continue
+            candidates.append((file_date, path))
+
+        if candidates:
+            if target_date is not None:
+                on_or_before = [c for c in candidates if c[0] <= target_date]
+                if on_or_before:
+                    return max(on_or_before, key=lambda c: c[0])[1]
+            return max(candidates, key=lambda c: c[0])[1]
+
+    legacy_path = root / f"{slug}_constituents.csv"
+    if legacy_path.is_file():
+        return legacy_path
+
+    if target_date is not None:
+        return dated_dir / f"{target_date.isoformat()}_{slug}_constituents.csv"
+    return dated_dir / f"{dt.datetime.now(IST).date().isoformat()}_{slug}_constituents.csv"
+
+
 def load_constituent_symbols(
     index_name: str | Index,
     *,
+    date: str | dt.date | dt.datetime | None = None,
     base_dir: str | Path = DEFAULT_DATA_DIR,
     csv_adapter: CSVAdapter | None = None,
 ) -> list[str]:
-    """Read deduplicated constituent stock symbols from ``<base_dir>/<index>_constituents.csv``."""
-    slug = index_slug(index_name)
-    constituents_path = Path(base_dir) / f"{slug}_constituents.csv"
+    """Read deduplicated constituent stock symbols from ``<base_dir>/index_constituents``."""
+    constituents_path = resolve_constituents_path(
+        index_name,
+        date=date,
+        base_dir=base_dir,
+    )
     adapter = csv_adapter or CSVAdapter()
     df = adapter.read(constituents_path)
 
