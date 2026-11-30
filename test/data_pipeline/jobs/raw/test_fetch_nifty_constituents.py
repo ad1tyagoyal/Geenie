@@ -80,7 +80,7 @@ class TestFetchNiftyConstituents(unittest.TestCase):
             fetch_nifty_constituents("UNKNOWN INDEX")
 
     @patch("data_pipeline.jobs.raw.fetch_nifty_constituents.nsefetch")
-    def test_main_writes_csv(self, mock_nsefetch) -> None:
+    def test_main_writes_csv_with_explicit_output(self, mock_nsefetch) -> None:
         mock_nsefetch.return_value = self.sample_payload
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -90,6 +90,23 @@ class TestFetchNiftyConstituents(unittest.TestCase):
             self.assertEqual(written, out_path)
             self.assertTrue(out_path.is_file())
             loaded = pl.read_csv(out_path)
+            self.assertEqual(loaded["symbol"].to_list(), ["HDFCBANK", "ICICIBANK"])
+
+    @patch("data_pipeline.jobs.raw.fetch_nifty_constituents.nsefetch")
+    def test_main_writes_dated_csv_in_index_constituents_dir(self, mock_nsefetch) -> None:
+        mock_nsefetch.return_value = self.sample_payload
+
+        with tempfile.TemporaryDirectory() as tmp:
+            written = main(
+                index_name=Index.NIFTY_50,
+                date="2026-11-28",
+                base_dir=tmp,
+            )
+
+            expected = Path(tmp) / "index_constituents" / "2026-11-28_nifty_50_constituents.csv"
+            self.assertEqual(written, expected)
+            self.assertTrue(expected.is_file())
+            loaded = pl.read_csv(expected)
             self.assertEqual(loaded["symbol"].to_list(), ["HDFCBANK", "ICICIBANK"])
 
 

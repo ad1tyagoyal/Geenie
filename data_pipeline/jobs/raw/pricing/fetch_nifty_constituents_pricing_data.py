@@ -146,6 +146,7 @@ def main(
     adapter = CSVAdapter()
     symbols = load_constituent_symbols(
         index_name,
+        date=target_date,
         base_dir=base_dir,
         csv_adapter=adapter,
     )
