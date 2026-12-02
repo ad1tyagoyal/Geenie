@@ -53,8 +53,8 @@ def _extract_constituent_rows(
     ]
 
 
-def fetch_nifty_constituents(index_name: str | Index) -> pl.DataFrame:
-    """Fetch all constituent stocks for an NSE index as a Polars DataFrame.
+def fetch_nifty_data(index_name: str | Index) -> pl.DataFrame:
+    """Fetch all constituent stocks and live NSE snapshot data for an index.
 
     Args:
         index_name: NSE index name (for example ``"NIFTY 50"`` or ``Index.NIFTY_50``).
@@ -96,9 +96,9 @@ def main(
     date: str | dt.date | dt.datetime | None = None,
     base_dir: str | Path = DEFAULT_DATA_DIR,
 ) -> Path:
-    """Fetch index constituents into a Polars DataFrame and write them to CSV."""
+    """Fetch index constituents data into a Polars DataFrame and write it to CSV."""
     target_date = parse_date(date) if date is not None else dt.datetime.now(IST).date()
-    df: pl.DataFrame = fetch_nifty_constituents(index_name)
+    df: pl.DataFrame = fetch_nifty_data(index_name)
     target_path = (
         Path(output_path)
         if output_path is not None
@@ -108,7 +108,7 @@ def main(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Fetch NSE index constituents to CSV.")
+    parser = argparse.ArgumentParser(description="Fetch NSE index constituents data to CSV.")
     parser.add_argument(
         "--date",
         default=dt.datetime.now(IST).date().isoformat(),

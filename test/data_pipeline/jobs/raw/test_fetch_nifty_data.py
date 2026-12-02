@@ -5,14 +5,14 @@ from unittest.mock import patch
 
 import polars as pl
 
-from data_pipeline.jobs.raw.fetch_nifty_constituents import (
-    fetch_nifty_constituents,
+from data_pipeline.jobs.raw.fetch_nifty_data import (
+    fetch_nifty_data,
     main,
 )
 from utils.constants import Index
 
 
-class TestFetchNiftyConstituents(unittest.TestCase):
+class TestFetchNiftyData(unittest.TestCase):
     def setUp(self) -> None:
         self.sample_payload = {
             "data": {
@@ -42,11 +42,11 @@ class TestFetchNiftyConstituents(unittest.TestCase):
             }
         }
 
-    @patch("data_pipeline.jobs.raw.fetch_nifty_constituents.nsefetch")
+    @patch("data_pipeline.jobs.raw.fetch_nifty_data.nsefetch")
     def test_fetch_filters_index_summary_and_returns_polars_df(self, mock_nsefetch) -> None:
         mock_nsefetch.return_value = self.sample_payload
 
-        df = fetch_nifty_constituents(Index.NIFTY_50)
+        df = fetch_nifty_data(Index.NIFTY_50)
 
         mock_nsefetch.assert_called_once_with(
             "https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi"
@@ -56,11 +56,11 @@ class TestFetchNiftyConstituents(unittest.TestCase):
         self.assertEqual(df.height, 2)
         self.assertEqual(df["symbol"].to_list(), ["HDFCBANK", "ICICIBANK"])
 
-    @patch("data_pipeline.jobs.raw.fetch_nifty_constituents.nsefetch")
+    @patch("data_pipeline.jobs.raw.fetch_nifty_data.nsefetch")
     def test_fetch_normalizes_lowercase_string(self, mock_nsefetch) -> None:
         mock_nsefetch.return_value = self.sample_payload
 
-        df = fetch_nifty_constituents("  nifty 50  ")
+        df = fetch_nifty_data("  nifty 50  ")
 
         mock_nsefetch.assert_called_once_with(
             "https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi"
@@ -70,16 +70,16 @@ class TestFetchNiftyConstituents(unittest.TestCase):
 
     def test_empty_index_name_raises(self) -> None:
         with self.assertRaises(ValueError):
-            fetch_nifty_constituents("   ")
+            fetch_nifty_data("   ")
 
-    @patch("data_pipeline.jobs.raw.fetch_nifty_constituents.nsefetch")
+    @patch("data_pipeline.jobs.raw.fetch_nifty_data.nsefetch")
     def test_empty_response_raises(self, mock_nsefetch) -> None:
         mock_nsefetch.return_value = {"data": {"data": []}}
 
         with self.assertRaises(ValueError):
-            fetch_nifty_constituents("UNKNOWN INDEX")
+            fetch_nifty_data("UNKNOWN INDEX")
 
-    @patch("data_pipeline.jobs.raw.fetch_nifty_constituents.nsefetch")
+    @patch("data_pipeline.jobs.raw.fetch_nifty_data.nsefetch")
     def test_main_writes_csv_with_explicit_output(self, mock_nsefetch) -> None:
         mock_nsefetch.return_value = self.sample_payload
 
@@ -92,7 +92,7 @@ class TestFetchNiftyConstituents(unittest.TestCase):
             loaded = pl.read_csv(out_path)
             self.assertEqual(loaded["symbol"].to_list(), ["HDFCBANK", "ICICIBANK"])
 
-    @patch("data_pipeline.jobs.raw.fetch_nifty_constituents.nsefetch")
+    @patch("data_pipeline.jobs.raw.fetch_nifty_data.nsefetch")
     def test_main_writes_dated_csv_in_index_constituents_dir(self, mock_nsefetch) -> None:
         mock_nsefetch.return_value = self.sample_payload
 
