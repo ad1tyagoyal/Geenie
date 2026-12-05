@@ -12,7 +12,7 @@ endif
 # Always invoke pip and modules via python -m to avoid Windows App Control / WDAC blocking .exe stubs in .venv
 PIP := $(PYTHON) -m pip
 
-.PHONY: help venv install install-dev run test lint format clean
+.PHONY: help venv install install-dev run run-raw test lint format clean
 
 help: ## Show available commands
 	@echo.
@@ -21,6 +21,7 @@ help: ## Show available commands
 	@echo   make install      - Install dependencies from requirements.txt
 	@echo   make install-dev  - Install dev tools (pytest, ruff, black)
 	@echo   make run          - Run data pipeline ingestion
+	@echo   make run-raw      - Run raw data ingestion pipeline (NSE constituents + fundamentals)
 	@echo   make test         - Run all unit tests (unittest)
 	@echo   make lint         - Run linter (ruff)
 	@echo   make format       - Format code (ruff format)
@@ -38,6 +39,9 @@ install-dev: install ## Install development tools
 
 run: ## Run main / sample script
 	$(PYTHON) -m data_pipeline.ingestion.twelve_data_client
+
+run-raw: ## Run raw data ingestion pipeline
+	$(PYTHON) -m data_pipeline.jobs.raw.run_raw_pipeline$(if $(DATE), --date "$(DATE)")$(if $(INDEX), --index "$(INDEX)")$(if $(BASE_DIR), --base-dir "$(BASE_DIR)")$(if $(MAX_WORKERS), --max-workers $(MAX_WORKERS))
 
 test: ## Run all unit tests
 	$(PYTHON) -c "import pathlib, sys, unittest; mods = sorted(p.with_suffix('').as_posix().replace('/', '.') for p in pathlib.Path('test').rglob('*.py') if p.name != '__init__.py'); suite = unittest.defaultTestLoader.loadTestsFromNames(mods); res = unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(0 if res.wasSuccessful() else 1)"
